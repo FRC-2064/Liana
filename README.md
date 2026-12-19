@@ -1,44 +1,64 @@
-# Liana · FRC 2064 Control Board
+# Liana
 
-Liana is a local-first web control board for **FRC Team 2064**, built with **Svelte 5**, **SvelteKit**, and **`@frc2064/ui`**. It runs locally on the Driver Station laptop (`http://localhost:5811`), connects directly to WPILib NetworkTables 4 over WebSocket, and works 100% offline on the competition field.
+Liana is the control board we use on Team 2064. It runs on the Driver Station laptop and talks to the robot over NetworkTables 4.
 
-## Quick Start
+If you're working on the intake, one of the first things you'd probably want to know is whether the robot thinks it has a game piece. We can have the robot publish a boolean and use that to show **Loaded** or **Empty** on the board. What's nice about doing it this way is that you can work on the board before you even have an intake.
 
-```bash
-npm install
+## Trying it without a robot
+
+With Node.js and npm installed, run
+
+```sh
+npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5811` in your browser.
+Open <http://127.0.0.1:5811>. The first time you open Liana it'll try to connect to the robot. Click **Switch to UI Test**, then go to **Settings**, pick **Student Example** as the active layout and click **Save settings**.
 
-### Production / Driver Station Launch
+Look at **Has piece**. It should say **Empty**. In [topics.ts](src/lib/layouts/example/topics.ts), find `hasGamePiece` and change its `testValue` to `true`. Reload the page and it should say **Loaded**. You can change it back when you're done.
 
-```bash
+## Connecting to robot code
+
+You can switch modes in Settings while Liana is running.
+
+| Mode | Where the values come from |
+| --- | --- |
+| UI Test | Each topic starts with its `testValue`. Changes stay in memory. |
+| Simulation | The local robot simulator at `127.0.0.1:5810`. |
+| Robot | The roboRIO at the address for your team number. For 2064 that's `10.20.64.2:5810`. |
+
+Liana remembers the mode in your browser. If the board worked in UI Test but the values aren't changing in Simulation or Robot, open the **NetworkTables inspector** and check the topic name and type against the robot code.
+
+For the example above we wrote `Example/HasGamePiece` in the layout. [Liana adds the prefix](src/lib/nt/types.ts), so the robot needs to publish a boolean on `Liana/Example/HasGamePiece`. Putting the prefix in the layout as well would give you `Liana/Liana/Example/HasGamePiece`.
+
+## Running it on the Driver Station
+
+Install the dependencies with `npm ci` while you have internet access. Build once, then use the start command each time you need the board. Rebuild after changing the code.
+
+```sh
 npm run build
 npm start -- --open
 ```
 
-Set `PORT` or `HOST` environment variables to override the default `127.0.0.1:5811`.
+The [launcher](scripts/start.mjs) opens the browser at `127.0.0.1:5811` by default. You can override that with `HOST` and `PORT`. The board uses SvelteKit, Svelte 5 and `@frc2064/ui`. The light and dark themes and both fonts, Google Sans Flex and JetBrains Mono, are bundled locally. At the field you only need a connection to the robot for live data. The browser connects directly over WebSocket using MessagePack.
 
-## Features
+## Previewing an auto
 
-- **Direct NetworkTables 4 (WebSocket + MessagePack):** Connects to `ws://10.XX.YY.2:5810` (Robot), `ws://127.0.0.1:5810` (Simulation), or runs offline in **UI Test** mode with seeded values—switching modes live without restarting.
-- **PathPlanner Auto Previews & Robot Sync:**
-  - Click **Sync robot** in the Autonomous card or Settings modal to pull `/home/lvuser/deploy/pathplanner/{autos,paths}` (and optional `/home/lvuser/deploy/gifs`) from the roboRIO over SFTP into `.liana-cache/`.
-  - Or point **Local GIF or PathPlanner folder** in Settings to a local robot repo's `src/main/deploy/pathplanner` directory or GIF folder.
-  - Renders PathPlanner `.auto` / `.path` Bézier trajectories directly as an animated field preview, or displays `.gif`/`.webp`/`.png` files when available.
-- **`@frc2064/ui` Design System:** Borderless Material 3 Expressive tonal surfaces, Dark & Light themes, offline-bundled `Google Sans Flex` & `JetBrains Mono` fonts, and a live NetworkTables Inspector drawer.
-- **Modular Season Layouts:** Includes **Reefscape 2025**, **Prototype 2026**, and **Student Example**.
+In **Settings → Local GIF or PathPlanner folder**, enter the path to your robot project's `src/main/deploy/pathplanner` directory. Liana reads the `.auto` and `.path` files and animates the Bézier curves on the field. You can also point it at a folder of GIF, WebP, PNG or JPEG files named after the autos.
 
-## Creating a New Layout
+If you have the robot, click **Sync robot** on the Autonomous card or **Sync from robot** in Settings. This copies `pathplanner/autos`, `pathplanner/paths` and any `gifs` from `/home/lvuser/deploy` over SFTP into `.liana-cache/` on the laptop.
 
-1. Copy `src/lib/layouts/example/` to a new folder (e.g. `src/lib/layouts/2027/`).
-2. Edit `values.ts`, `topics.ts`, and your layout Svelte component.
-3. Register it in `src/lib/layouts/registry.ts`.
+If you're still seeing an old preview after syncing, check the local folder first. [The preview code](src/lib/server/pathplanner.ts) looks there before it checks the robot cache and finally `static/gifs`.
 
-## Verification
+## Making a layout for a new season
 
-```bash
+1. Copy [the student example](src/lib/layouts/example) to a new folder under `src/lib/layouts`. [Reefscape 2025](src/lib/layouts/2025) and [Prototype 2026](src/lib/layouts/2026) are larger examples.
+2. Set the options and defaults in `values.ts`, define the NetworkTables topics in `topics.ts` and put the controls in the Svelte component.
+3. Import the component and give it a unique ID in [registry.ts](src/lib/layouts/registry.ts). Try it in UI Test, then check the topics against your simulator.
+
+Run the checks from the root of the repo.
+
+```sh
 npm run check
 npm test
 npm run build
