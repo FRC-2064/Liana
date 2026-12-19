@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F6FA" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131314" />
+    <title>Liana · FRC 2064 Control Board</title>
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <script>
+      try {
+        var t = localStorage.getItem('liana_theme_v1');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover" class="h-full">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

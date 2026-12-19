@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+@import '@frc2064/ui/ui.css';
+
+/*
+ * Liana operator control-board primitives built strictly on @frc2064/ui tokens:
+ * zero 1px borders, zero card shadows, tonal elevation only, spatial spring morphing.
+ */
+@layer components {
+  .nt-option-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 56px;
+    padding: 0.75rem 1.25rem;
+    border: 0;
+    border-radius: var(--shape-card);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition:
+      background-color var(--dur-short-effects) var(--ease-short-effects),
+      color var(--dur-short-effects) var(--ease-short-effects),
+      border-radius var(--dur-default-spatial) var(--ease-default-spatial),
+      transform var(--dur-short-spatial) var(--ease-short-spatial);
+  }
+
+  .nt-option-tile:hover {
+    background: var(--color-surface-container-highest);
+  }
+
+  .nt-option-tile:active {
+    border-radius: var(--shape-m);
+    transform: scale(0.97);
+  }
+
+  .nt-option-tile[data-selected='true'] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-radius: var(--shape-l);
+    font-weight: 600;
+  }
+
+  .nt-option-tile[data-missing='true'] {
+    background: var(--color-surface-container-low);
+    color: var(--color-on-surface-subtle);
+  }
+
+  .nt-option-tile:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .nt-hold-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 54px;
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-radius: var(--shape-full);
+    background: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition:
+      background-color var(--dur-short-effects) var(--ease-short-effects),
+      color var(--dur-short-effects) var(--ease-short-effects),
+      border-radius var(--dur-short-spatial) var(--ease-short-spatial),
+      transform var(--dur-short-spatial) var(--ease-short-spatial);
+  }
+
+  .nt-hold-btn:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  .nt-hold-btn:active:not(:disabled),
+  .nt-hold-btn[data-flashing='true'] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-radius: var(--shape-l);
+    transform: scale(0.97);
+  }
+
+  .nt-hold-btn:disabled {
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface-subtle);
+    cursor: not-allowed;
+  }
+
+  .nt-hold-btn:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .nt-timer-flash {
+    color: var(--color-warning-vivid);
+  }
+}

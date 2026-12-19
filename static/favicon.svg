@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Liana</title>
+  <rect width="512" height="512" fill="#cff2df"/>
+  <circle cx="148" cy="156" r="69" fill="#ffbf55"/>
+  <path fill="#8ed2b5" d="M0 326Q160 215 282 310Q382 159 512 244V512H0Z"/>
+  <path fill="#439c84" d="M0 293Q250 300 328 371L512 295V512H0Z"/>
+  <path fill="#206754" d="M0 421Q143 366 305 391L512 339V512H0Z"/>
+  <path fill="none" stroke="#093e37" stroke-width="35" d="M302-24C409 145 134 194 250 345Q312 429 240 538"/>
+  <path fill="#093e37" d="M291 148Q182 141 172 41Q288 44 291 148M231 236Q291 113 426 136Q393 262 231 236M228 313Q102 316 73 192Q193 193 228 313M265 396Q284 258 417 277Q397 379 265 396"/>
+</svg>

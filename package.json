@@ -1,0 +1,38 @@
+{
+  "name": "liana",
+  "version": "2.0.0",
+  "description": "Local-first FRC Control Board web app for Team 2064, built with Svelte 5 and @frc2064/ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --host 127.0.0.1 --port 5811",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5811",
+    "start": "node scripts/start.mjs",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@frc2064/ui": "https://github.com/FRC-2064/ui/releases/download/v1.2.0/frc2064-ui-1.2.0.tgz",
+    "@msgpack/msgpack": "^3.1.2",
+    "ssh2": "^1.16.0"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^5.2.12",
+    "@sveltejs/kit": "^2.17.3",
+    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/node": "^22.10.0",
+    "@types/ssh2": "^1.15.0",
+    "jsdom": "^26.0.0",
+    "lucide-svelte": "^0.475.0",
+    "svelte": "^5.20.2",
+    "svelte-check": "^4.1.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.1",
+    "vitest": "^3.2.7"
+  }
+}
