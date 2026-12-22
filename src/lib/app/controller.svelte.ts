@@ -1,4 +1,5 @@
 import { MemoryNtRepository, Nt4Repository, type NtRepository } from '$lib/nt/repository.svelte';
+import { createDemoSyncStatus, IS_DEMO_MODE, startDemoTelemetry } from './demo';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -37,6 +38,7 @@ export class AppController {
   previewRevision = $state(0);
 
   private _disposed = false;
+  private _stopDemoTelemetry: (() => void) | null = null;
 
   constructor(options: {
     initialSettings?: AppSettings;
@@ -50,7 +52,7 @@ export class AppController {
 
     const initial = this._sanitize(options.initialSettings ?? loadSettings());
     this.settings = initial;
-    this.repository = this._factory(initial);
+    this._attachRepository(this._factory(initial));
   }
 
   get isConnected(): boolean {
@@ -69,8 +71,9 @@ export class AppController {
 
     if (prev.mode !== next.mode) {
       // Live hot-switch between Robot, Simulation, and UI Test
+      this._stopDemo();
       this.repository.dispose();
-      this.repository = this._factory(next);
+      this._attachRepository(this._factory(next));
     } else if (
       next.mode === 'robot' &&
       prev.teamNumber !== next.teamNumber &&
@@ -92,6 +95,10 @@ export class AppController {
   }
 
   async refreshSyncStatus(): Promise<void> {
+    if (IS_DEMO_MODE) {
+      this.syncStatus = createDemoSyncStatus();
+      return;
+    }
     if (typeof fetch === 'undefined') return;
     try {
       const res = await fetch('/api/pathplanner/sync');
@@ -104,6 +111,17 @@ export class AppController {
   }
 
   async syncPathPlannerFromRobot(): Promise<{ ok: boolean; error?: string; status?: SyncStatus }> {
+    if (IS_DEMO_MODE) {
+      this.syncingPathPlanner = true;
+      try {
+        const status = createDemoSyncStatus();
+        this.syncStatus = status;
+        this.previewRevision++;
+        return { ok: true, status };
+      } finally {
+        this.syncingPathPlanner = false;
+      }
+    }
     const host =
       this.settings.mode === 'simulation'
         ? '127.0.0.1'
@@ -138,7 +156,22 @@ export class AppController {
   dispose(): void {
     if (this._disposed) return;
     this._disposed = true;
+    this._stopDemo();
     this.repository.dispose();
+  }
+
+  private _attachRepository(repo: NtRepository): void {
+    this.repository = repo;
+    if (IS_DEMO_MODE && repo instanceof MemoryNtRepository) {
+      this._stopDemoTelemetry = startDemoTelemetry(repo);
+    }
+  }
+
+  private _stopDemo(): void {
+    if (this._stopDemoTelemetry) {
+      this._stopDemoTelemetry();
+      this._stopDemoTelemetry = null;
+    }
   }
 
   private _sanitize(candidate: AppSettings): AppSettings {

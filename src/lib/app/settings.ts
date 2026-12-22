@@ -15,9 +15,11 @@ export const DEFAULT_REMOTE_DEPLOY_DIR = '/home/lvuser/deploy';
 
 export const SETTINGS_STORAGE_KEY = 'liana_settings_v2';
 
+const IS_DEMO_MODE = import.meta.env.VITE_DEMO === '1';
+
 export const DEFAULT_SETTINGS: AppSettings = {
   teamNumber: DEFAULT_TEAM_NUMBER,
-  mode: 'robot',
+  mode: IS_DEMO_MODE ? 'uiTest' : 'robot',
   gifBasePath: DEFAULT_GIF_BASE_PATH,
   layoutId: DEFAULT_LAYOUT_ID,
   remoteDeployDir: DEFAULT_REMOTE_DEPLOY_DIR
@@ -109,7 +111,10 @@ export function loadSettings(): AppSettings {
   try {
     const encoded = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!encoded) return { ...DEFAULT_SETTINGS };
-    return parseSettings(JSON.parse(encoded));
+    const parsed = parseSettings(JSON.parse(encoded));
+    // In the static demo build, always start in interactive UI Test mode
+    // (ignoring stale robot/sim settings) while still allowing manual mode switches.
+    return IS_DEMO_MODE ? { ...parsed, mode: 'uiTest' } : parsed;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

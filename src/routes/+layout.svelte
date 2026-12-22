@@ -27,6 +27,7 @@
   import { fly } from 'svelte/transition';
   import { setAppController } from '$lib/app/context';
   import { AppController } from '$lib/app/controller.svelte';
+  import { IS_DEMO_MODE } from '$lib/app/demo';
   import { DEFAULT_LAYOUT_ID, modeLabel } from '$lib/app/settings';
   import ConnectionOverlay from '$lib/components/shell/ConnectionOverlay.svelte';
   import NtInspectorDrawer from '$lib/components/shell/NtInspectorDrawer.svelte';
@@ -120,11 +121,22 @@
     {/snippet}
 
     {#snippet actions()}
+      {#if IS_DEMO_MODE}
+        <StatusPill
+          tone="teal"
+          size="sm"
+          title="Interactive static demo · simulated Team 2064 telemetry"
+        >
+          Demo
+        </StatusPill>
+      {/if}
+
       <StatusPill
         tone={connectionPill.tone}
         size="sm"
         icon={connectionPill.icon}
         title={connectionPill.text}
+        class={IS_DEMO_MODE && controller.settings.mode === 'uiTest' ? 'hidden sm:inline-flex' : ''}
       >
         <span class="type-num lg:hidden">{connectionPill.shortText}</span>
         <span class="type-num hidden lg:inline">{connectionPill.text}</span>

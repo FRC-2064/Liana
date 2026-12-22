@@ -150,7 +150,7 @@
       <path
         d={seg.d}
         fill="none"
-        stroke={seg.idx % 2 === 0 ? 'var(--color-primary)' : 'var(--color-teal-vivid)'}
+        stroke={seg.idx % 2 === 0 ? 'var(--color-primary)' : 'var(--color-teal)'}
         stroke-width="3.5"
         stroke-linecap="round"
         stroke-linejoin="round"
@@ -159,10 +159,10 @@
     {/each}
 
     {#if startPoint}
-      <circle cx={startPoint.x} cy={startPoint.y} r="5.5" fill="var(--color-success-vivid)" />
+      <circle cx={startPoint.x} cy={startPoint.y} r="5.5" fill="var(--color-success)" />
     {/if}
     {#if endPoint}
-      <circle cx={endPoint.x} cy={endPoint.y} r="5.5" fill="var(--color-warning-vivid)" />
+      <circle cx={endPoint.x} cy={endPoint.y} r="5.5" fill="var(--color-warning)" />
     {/if}
 
     {#if robotPose}

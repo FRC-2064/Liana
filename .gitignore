@@ -4,6 +4,7 @@ node_modules/
 # SvelteKit / Vite build output
 .svelte-kit/
 build/
+build-demo/
 dist/
 
 # Local PathPlanner robot sync cache

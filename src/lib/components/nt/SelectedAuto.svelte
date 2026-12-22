@@ -2,6 +2,7 @@
   import { Card, M3Select, StatusPill, toasts } from '@frc2064/ui';
   import { RefreshCw, Route } from 'lucide-svelte';
   import type { AppController } from '$lib/app/controller.svelte';
+  import { getDemoAutoPreview, IS_DEMO_MODE } from '$lib/app/demo';
   import type { NtTopic } from '$lib/nt/types';
   import type { AutoPreviewResponse } from '$lib/server/pathplanner';
   import PathPlannerCanvas from './PathPlannerCanvas.svelte';
@@ -64,6 +65,11 @@
     const name = currentAuto || 'default';
     const dir = controller.settings.gifBasePath;
     void controller.previewRevision;
+
+    if (IS_DEMO_MODE) {
+      preview = getDemoAutoPreview(name);
+      return;
+    }
 
     if (typeof fetch === 'undefined') return;
     let cancelled = false;
