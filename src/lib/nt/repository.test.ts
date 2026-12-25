@@ -147,13 +147,25 @@ describe('Nt4Repository', () => {
     transport.setConnected(true);
     expect(repo.isConnected).toBe(true);
 
+    const observed: Array<boolean> = [];
+    first.subscribe((v) => observed.push(v.hasValue));
+
     repo.reconnect('10.12.34.2');
     expect(transport.reconnects).toEqual(['10.12.34.2']);
     expect(repo.serverAddress).toBe('10.12.34.2');
+    expect(transport.unpublishCount).toBe(1);
+    expect(first.current).toEqual({ hasValue: false, value: null });
+    expect(first.updatedAt).toBeNull();
+    expect(observed).toEqual([false]);
+
+    // Writing after switching endpoints publishes cleanly to the new endpoint
+    first.set(3.5);
+    expect(transport.publishCount).toBe(2);
+    expect(transport.samples).toEqual([8, 9, 3.5]);
 
     repo.dispose();
     expect(transport.unsubscribeCount).toBe(1);
-    expect(transport.unpublishCount).toBe(1);
+    expect(transport.unpublishCount).toBe(2);
     expect(() => repo.entry(topic)).toThrow();
   });
 });
