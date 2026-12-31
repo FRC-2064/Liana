@@ -63,7 +63,7 @@
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="form-actions-end flex-wrap">
         <button type="button" class="btn btn-tonal" onclick={onOpenSettings}>
           <Settings size={16} />
           <span>Settings</span>

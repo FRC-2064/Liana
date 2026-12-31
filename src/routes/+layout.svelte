@@ -1,15 +1,18 @@
 <script lang="ts">
   import '../styles/app.css';
   import {
+    ActionMenu,
     BottomNav,
     LandscapeMark,
     SiteHeader,
-    StatusPill,
+    StatusText,
     ThemeToggle,
     Toast,
+    type ActionMenuItem,
     type NavItem
   } from '@frc2064/ui';
   import { dur, emphasizedDecel } from '@frc2064/ui/motion';
+  import { phone } from '@frc2064/ui/viewport';
   import wordmark from '@frc2064/ui/assets/wordmark.png';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -19,13 +22,11 @@
     GraduationCap,
     Hexagon,
     Settings,
-    Wifi,
-    WifiOff,
-    Wrench
+    WifiOff
   } from 'lucide-svelte';
   import { onDestroy, onMount, type Snippet } from 'svelte';
   import { fly } from 'svelte/transition';
-  import { setAppController } from '$lib/app/context';
+  import { setAppController, setShellActions, type InspectorFilter } from '$lib/app/context';
   import { AppController } from '$lib/app/controller.svelte';
   import { IS_DEMO_MODE } from '$lib/app/demo';
   import { DEFAULT_LAYOUT_ID, modeLabel } from '$lib/app/settings';
@@ -49,6 +50,18 @@
 
   let settingsOpen = $state(false);
   let inspectorOpen = $state(false);
+  let inspectorFilter = $state<InspectorFilter>('all');
+
+  function openInspector(filter: InspectorFilter = 'all'): void {
+    inspectorFilter = filter;
+    inspectorOpen = true;
+  }
+
+  function openSettings(): void {
+    settingsOpen = true;
+  }
+
+  setShellActions({ openInspector, openSettings });
 
   onMount(() => {
     controller.refreshSyncStatus();
@@ -64,36 +77,68 @@
     example: GraduationCap
   };
 
+  const navMobileLabels: Record<string, string> = {
+    'prototype-2026': '2026'
+  };
+
   const navItems: NavItem[] = LAYOUTS.map((layout) => ({
     href: `/${layout.id}`,
     label: layout.shortName,
+    mobileLabel: navMobileLabels[layout.id],
     icon: navIcons[layout.id] ?? Hexagon
   }));
 
-  const connectionPill = $derived.by(() => {
+  const unboundTopicCount = $derived(
+    controller.repository.entries.filter((entry) => !entry.hasValue).length
+  );
+
+  const connectionStatus = $derived.by(() => {
     if (controller.settings.mode === 'uiTest') {
       return {
-        shortText: 'UI Test',
-        text: 'UI Test',
-        tone: 'violet' as const,
-        icon: Wrench
+        shortLabel: IS_DEMO_MODE ? 'Demo' : 'UI Test',
+        label: IS_DEMO_MODE ? 'Demo · UI Test' : 'UI Test',
+        tone: 'neutral' as const,
+        icon: undefined,
+        title: IS_DEMO_MODE
+          ? 'Interactive static demo · simulated Team 2064 telemetry'
+          : 'UI Test mode · local in-memory NetworkTables values'
       };
     }
     if (controller.isConnected) {
+      const full = `${modeLabel(controller.settings.mode)} · ${controller.serverAddress}`;
       return {
-        shortText: controller.settings.mode === 'simulation' ? 'Sim' : 'Robot',
-        text: `${modeLabel(controller.settings.mode)} · ${controller.serverAddress}`,
+        shortLabel: controller.settings.mode === 'simulation' ? 'Sim' : 'Robot',
+        label: full,
         tone: 'success' as const,
-        icon: Wifi
+        icon: undefined,
+        title: `Connected to ${full}`
       };
     }
+    const offlineText = `${modeLabel(controller.settings.mode)} offline`;
     return {
-      shortText: 'Offline',
-      text: `${modeLabel(controller.settings.mode)} offline`,
+      shortLabel: 'Offline',
+      label: offlineText,
       tone: 'warning' as const,
-      icon: WifiOff
+      icon: WifiOff,
+      title: offlineText
     };
   });
+
+  const mobileMenuItems = $derived<ActionMenuItem[]>([
+    {
+      label:
+        unboundTopicCount > 0
+          ? `NT inspector (${unboundTopicCount} unbound)`
+          : 'NT inspector',
+      icon: Activity,
+      onclick: () => openInspector(unboundTopicCount > 0 ? 'unbound' : 'all')
+    },
+    {
+      label: 'Settings',
+      icon: Settings,
+      onclick: openSettings
+    }
+  ]);
 </script>
 
 <div
@@ -121,49 +166,45 @@
     {/snippet}
 
     {#snippet actions()}
-      {#if IS_DEMO_MODE}
-        <StatusPill
-          tone="teal"
-          size="sm"
-          title="Interactive static demo · simulated Team 2064 telemetry"
+      <StatusText
+        label={phone.current ? connectionStatus.shortLabel : connectionStatus.label}
+        tone={connectionStatus.tone}
+        icon={connectionStatus.icon}
+        title={connectionStatus.title}
+        class="max-w-[140px] sm:max-w-[220px]"
+      />
+
+      {#if phone.current}
+        <ThemeToggle {theme} />
+        <ActionMenu label="Board tools" items={mobileMenuItems} />
+      {:else}
+        <button
+          type="button"
+          class="icon-btn"
+          onclick={() => openInspector('all')}
+          aria-label={unboundTopicCount > 0
+            ? `Open NetworkTables inspector (${unboundTopicCount} unbound)`
+            : 'Open NetworkTables inspector'}
+          title={unboundTopicCount > 0
+            ? `NetworkTables inspector · ${unboundTopicCount} unbound`
+            : 'NetworkTables inspector'}
         >
-          Demo
-        </StatusPill>
+          <Activity size={18} />
+        </button>
+
+        <ThemeToggle {theme} />
+
+        <button
+          type="button"
+          class="icon-btn icon-btn-tonal"
+          onclick={openSettings}
+          aria-label="Open settings"
+          title="Settings"
+          data-testid="settings-button"
+        >
+          <Settings size={18} />
+        </button>
       {/if}
-
-      <StatusPill
-        tone={connectionPill.tone}
-        size="sm"
-        icon={connectionPill.icon}
-        title={connectionPill.text}
-        class={IS_DEMO_MODE && controller.settings.mode === 'uiTest' ? 'hidden sm:inline-flex' : ''}
-      >
-        <span class="type-num lg:hidden">{connectionPill.shortText}</span>
-        <span class="type-num hidden lg:inline">{connectionPill.text}</span>
-      </StatusPill>
-
-      <button
-        type="button"
-        class="icon-btn"
-        onclick={() => (inspectorOpen = true)}
-        aria-label="Open NetworkTables inspector"
-        title="NetworkTables inspector"
-      >
-        <Activity size={18} />
-      </button>
-
-      <ThemeToggle {theme} />
-
-      <button
-        type="button"
-        class="icon-btn icon-btn-tonal"
-        onclick={() => (settingsOpen = true)}
-        aria-label="Open settings"
-        title="Settings"
-        data-testid="settings-button"
-      >
-        <Settings size={18} />
-      </button>
     {/snippet}
   </SiteHeader>
 
@@ -178,7 +219,7 @@
   <BottomNav items={navItems} pathname={page.url.pathname} />
 
   {#if !controller.isConnected && !settingsOpen}
-    <ConnectionOverlay {controller} onOpenSettings={() => (settingsOpen = true)} />
+    <ConnectionOverlay {controller} onOpenSettings={openSettings} />
   {/if}
 
   <SettingsModal
@@ -196,6 +237,7 @@
   <NtInspectorDrawer
     open={inspectorOpen}
     {controller}
+    bind:statusFilter={inspectorFilter}
     onclose={() => (inspectorOpen = false)}
   />
 

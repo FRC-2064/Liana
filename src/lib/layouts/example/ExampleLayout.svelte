@@ -39,6 +39,7 @@
           topic={ExampleTopics.robotReady}
           trueLabel="Ready"
           falseLabel="Not ready"
+          falseTone="warning"
         />
         <NtBool
           repository={controller.repository}

@@ -5,7 +5,7 @@
     M3Modal,
     M3Select,
     SegmentedToggle,
-    StatusPill,
+    StatusText,
     toasts,
     type SegmentedOption
   } from '@frc2064/ui';
@@ -70,6 +70,18 @@
     label: `${layout.name} — ${layout.description}`
   }));
 
+  const syncSummary = $derived.by(() => {
+    if (!controller.syncStatus.syncedAt) return '';
+    const parts = [
+      `${controller.syncStatus.autos.length} autos`,
+      `${controller.syncStatus.paths.length} paths`
+    ];
+    if (controller.syncStatus.gifs.length > 0) {
+      parts.push(`${controller.syncStatus.gifs.length} GIFs`);
+    }
+    return `Cached ${parts.join(' · ')}`;
+  });
+
   function handleSave(e: SubmitEvent): void {
     e.preventDefault();
     if (!formValid || parsedTeam === null) return;
@@ -112,6 +124,7 @@
   {open}
   title="Control board settings"
   description="Configure NetworkTables 4 connection, active layout, and PathPlanner auto previews."
+  hideDescriptionOnMobile
   maxWidth="lg"
   {onclose}
 >
@@ -119,7 +132,7 @@
     <div class="space-y-1.5">
       <div class="flex items-center justify-between gap-2">
         <p class="type-label" style="color: var(--color-on-surface-variant)">Connection mode</p>
-        <span class="type-body-sm" style="color: var(--color-on-surface-subtle)">
+        <span class="type-body-sm hidden sm:inline" style="color: var(--color-on-surface-subtle)">
           Switches live without restarting
         </span>
       </div>
@@ -127,6 +140,7 @@
         options={modeOptions}
         value={mode}
         onchange={(v) => (mode = v as LianaConnectionMode)}
+        responsive
         ariaLabel="Connection mode"
         class="w-full"
       />
@@ -191,28 +205,29 @@
         />
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 pt-1">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
         {#if controller.syncStatus.syncedAt}
-          <StatusPill tone="teal" size="sm">
-            Cached: {controller.syncStatus.autos.length} autos · {controller.syncStatus.paths.length} paths
-          </StatusPill>
-          {#if controller.syncStatus.gifs.length > 0}
-            <StatusPill tone="info" size="sm">
-              {controller.syncStatus.gifs.length} robot GIFs
-            </StatusPill>
+          <StatusText
+            tone="teal"
+            label="Synced"
+            fallback={syncSummary}
+          />
+          {#if controller.syncStatus.host}
+            <span class="type-body-sm type-mono" style="color: var(--color-on-surface-subtle)">
+              {controller.syncStatus.host}
+            </span>
           {/if}
-          <span class="type-body-sm type-mono" style="color: var(--color-on-surface-subtle)">
-            {controller.syncStatus.host}
-          </span>
         {:else}
-          <StatusPill tone="neutral" size="sm">No robot PathPlanner cache yet</StatusPill>
+          <StatusText tone="neutral" label="No robot PathPlanner cache yet" />
         {/if}
       </div>
     </Card>
 
-    <div class="flex items-center justify-end gap-2 pt-2">
-      <button type="button" class="btn btn-text" onclick={onclose}>Cancel</button>
-      <button type="submit" class="btn btn-filled" disabled={!formValid}>Save settings</button>
+    <div class="form-actions pt-2">
+      <div class="form-actions-end">
+        <button type="button" class="btn btn-text form-actions-cancel" onclick={onclose}>Cancel</button>
+        <button type="submit" class="btn btn-filled" disabled={!formValid}>Save settings</button>
+      </div>
     </div>
   </form>
 </M3Modal>

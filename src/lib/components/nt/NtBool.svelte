@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Card, StatusPill, StatusTile, Switch } from '@frc2064/ui';
-  import { CheckCircle2, CircleSlash, XCircle } from 'lucide-svelte';
+  import { Card, StatusText, StatusTile, Switch, type StatusTileTone, type StatusTone } from '@frc2064/ui';
+  import { AlertTriangle, CheckCircle2, CircleMinus } from 'lucide-svelte';
   import type { NtRepository } from '$lib/nt/repository.svelte';
   import type { NtTopic } from '$lib/nt/types';
 
@@ -11,6 +11,7 @@
     isSwitch?: boolean;
     trueLabel?: string;
     falseLabel?: string;
+    falseTone?: StatusTileTone;
     class?: string;
   }
 
@@ -21,6 +22,7 @@
     isSwitch = false,
     trueLabel = 'Active',
     falseLabel = 'Inactive',
+    falseTone = 'muted',
     class: className = ''
   }: Props = $props();
 
@@ -28,10 +30,18 @@
   const hasValue = $derived(entry.current.hasValue);
   const value = $derived(entry.current.value ?? false);
 
-  const statusText = $derived(!hasValue ? 'Missing' : value ? trueLabel : falseLabel);
-  const tileTone = $derived(!hasValue ? 'muted' : value ? 'success' : 'error');
-  const pillTone = $derived(!hasValue ? 'neutral' : value ? 'success' : 'error');
-  const icon = $derived(!hasValue ? CircleSlash : value ? CheckCircle2 : XCircle);
+  const statusLabel = $derived(!hasValue ? 'Unbound' : value ? trueLabel : falseLabel);
+  const tileTone = $derived<StatusTileTone>(!hasValue ? 'warning' : value ? 'success' : falseTone);
+  const switchStatusTone = $derived<StatusTone>(
+    !hasValue ? 'warning' : value ? 'success' : 'neutral'
+  );
+  const icon = $derived(
+    !hasValue || (!value && (falseTone === 'warning' || falseTone === 'error'))
+      ? AlertTriangle
+      : value
+        ? CheckCircle2
+        : CircleMinus
+  );
 
   function toggle(): void {
     if (!hasValue) return;
@@ -46,9 +56,9 @@
     padding="md"
     class={`flex items-center justify-between gap-3 ${className}`}
   >
-    <div class="min-w-0 space-y-1">
+    <div class="min-w-0 space-y-0.5">
       <p class="type-title truncate">{name}</p>
-      <StatusPill tone={pillTone} size="sm">{statusText}</StatusPill>
+      <StatusText label={statusLabel} tone={switchStatusTone} />
     </div>
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -64,5 +74,5 @@
     </div>
   </Card>
 {:else}
-  <StatusTile title={name} status={statusText} statusTone={tileTone} {icon} class={className} />
+  <StatusTile title={name} status={statusLabel} statusTone={tileTone} {icon} class={className} />
 {/if}

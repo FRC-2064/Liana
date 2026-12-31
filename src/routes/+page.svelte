@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PageHeader } from '@frc2064/ui';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
   import { getAppController } from '$lib/app/context';
@@ -13,4 +14,5 @@
   });
 </script>
 
+<PageHeader title={activeLayout.name} description={activeLayout.description} compactMobile />
 <ActiveComponent {controller} />

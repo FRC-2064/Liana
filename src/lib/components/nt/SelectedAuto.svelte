@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, M3Select, StatusPill, toasts } from '@frc2064/ui';
+  import { Card, M3Select, StatusText, toasts } from '@frc2064/ui';
   import { RefreshCw, Route } from 'lucide-svelte';
   import type { AppController } from '$lib/app/controller.svelte';
   import { getDemoAutoPreview, IS_DEMO_MODE } from '$lib/app/demo';
@@ -100,21 +100,32 @@
     };
   });
 
-  const sourceBadge = $derived.by(() => {
+  const sourceStatus = $derived.by(() => {
+    if (autos.length === 0) {
+      return { label: 'No autos', tone: 'warning' as const, fallback: undefined };
+    }
     if (preview.kind === 'pathplanner') {
-      return preview.source === 'robot-cache'
-        ? { text: 'Robot PathPlanner', tone: 'teal' as const }
-        : { text: 'Local PathPlanner', tone: 'teal' as const };
+      const sourceText =
+        preview.source === 'robot-cache' ? 'Robot PathPlanner' : 'Local PathPlanner';
+      if (preview.trajectory.missingPaths.length > 0) {
+        const count = preview.trajectory.missingPaths.length;
+        return {
+          label: `${count} missing path${count === 1 ? '' : 's'}`,
+          tone: 'warning' as const,
+          fallback: undefined
+        };
+      }
+      return { label: sourceText, tone: 'teal' as const, fallback: sourceText };
     }
     switch (preview.source) {
       case 'local-dir':
-        return { text: 'Local GIF', tone: 'info' as const };
+        return { label: 'Local GIF', tone: 'info' as const, fallback: 'Local GIF' };
       case 'robot-cache':
-        return { text: 'Robot GIF', tone: 'info' as const };
+        return { label: 'Robot GIF', tone: 'info' as const, fallback: 'Robot GIF' };
       case 'bundled':
-        return { text: 'Bundled GIF', tone: 'neutral' as const };
+        return { label: 'Bundled GIF', tone: 'neutral' as const, fallback: 'Bundled GIF' };
       default:
-        return { text: 'Default preview', tone: 'neutral' as const };
+        return { label: 'Default preview', tone: 'neutral' as const, fallback: 'Default preview' };
     }
   });
 
@@ -139,7 +150,11 @@
       <span>Autonomous routine</span>
     </span>
     <div class="flex items-center gap-2">
-      <StatusPill tone={sourceBadge.tone} size="sm">{sourceBadge.text}</StatusPill>
+      <StatusText
+        label={sourceStatus.label}
+        tone={sourceStatus.tone}
+        fallback={sourceStatus.fallback}
+      />
       {#if controller.settings.mode !== 'uiTest'}
         <button
           type="button"
