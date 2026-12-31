@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, StatusPill } from '@frc2064/ui';
+  import { Card, StatusText } from '@frc2064/ui';
   import { Minus, Plus } from 'lucide-svelte';
   import { onDestroy } from 'svelte';
   import type { NtRepository } from '$lib/nt/repository.svelte';
@@ -99,17 +99,21 @@
   });
 
   const formattedValue = $derived(value === null ? '--' : value.toFixed(1));
+  const rangeLabel = $derived(`${minValue}–${maxValue}${unit ? ` ${unit}` : ''}`);
 </script>
 
 <Card padding="md" class={`space-y-4 ${className}`}>
   <div class="flex items-center justify-between gap-2">
-    <h3 class="type-title">{title}</h3>
-    <StatusPill tone={hasValue ? 'neutral' : 'warning'} size="sm">
-      <span class="type-num">{minValue}–{maxValue}{unit ? ` ${unit}` : ''}</span>
-    </StatusPill>
+    <h3 class="type-title truncate">{title}</h3>
+    <StatusText
+      label={hasValue ? 'Bound' : 'Unbound'}
+      tone={hasValue ? 'success' : 'warning'}
+      fallback={rangeLabel}
+      class="shrink-0"
+    />
   </div>
 
-  <div class="grid grid-cols-[minmax(88px,1fr)_minmax(120px,1.4fr)_minmax(88px,1fr)] items-center gap-3">
+  <div class="grid grid-cols-[minmax(68px,1fr)_minmax(96px,1.35fr)_minmax(68px,1fr)] items-center gap-2 sm:grid-cols-[minmax(88px,1fr)_minmax(120px,1.4fr)_minmax(88px,1fr)] sm:gap-3">
     <button
       type="button"
       class="nt-hold-btn w-full"

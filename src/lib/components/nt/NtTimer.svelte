@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, LandscapeScene, StatusPill } from '@frc2064/ui';
+  import { Card, LandscapeScene, StatusText } from '@frc2064/ui';
   import { Timer } from 'lucide-svelte';
   import type { NtRepository } from '$lib/nt/repository.svelte';
   import type { NtTopic } from '$lib/nt/types';
@@ -53,7 +53,10 @@
   });
 
   const phase = $derived.by(() => {
-    if (seconds === null || seconds < 0) {
+    if (seconds === null) {
+      return { text: 'Unbound', tone: 'warning' as const };
+    }
+    if (seconds < 0) {
       return { text: 'Waiting', tone: 'neutral' as const };
     }
     if (seconds === 0) {
@@ -68,12 +71,13 @@
 
 <Card class={`@container relative flex flex-col items-center justify-center gap-2 overflow-hidden text-center ${className}`} padding="lg">
   <LandscapeScene variant="liana" class="opacity-75" />
-  <div class="relative flex w-full items-center justify-between gap-2">
+  <div class="relative flex w-full flex-wrap items-center gap-x-2.5 gap-y-1">
     <span class="type-label flex items-center gap-1.5" style="color: var(--color-on-surface-variant)">
       <Timer size={16} />
       <span>{label}</span>
     </span>
-    <StatusPill tone={phase.tone} size="sm">{phase.text}</StatusPill>
+    <span aria-hidden="true" style="color: var(--color-on-surface-subtle)">·</span>
+    <StatusText label={phase.text} tone={phase.tone} />
   </div>
 
   <p

@@ -80,6 +80,7 @@
       options={segmentedOptions}
       value={segmentedValue}
       onchange={handleSegmentedChange}
+      responsive
       {ariaLabel}
       class="w-full"
     />
