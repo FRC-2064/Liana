@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Card, StatusText } from '@frc2064/ui';
   import { Minus, Plus } from 'lucide-svelte';
+  import { createHold } from './hold';
   import { onDestroy } from 'svelte';
   import type { NtRepository } from '$lib/nt/repository.svelte';
   import type { NtTopic } from '$lib/nt/types';
@@ -35,52 +36,41 @@
   const hasValue = $derived(entry.current.hasValue);
   const value = $derived(entry.current.value);
 
-  let holdTimeout: ReturnType<typeof setTimeout> | null = null;
-  let holdInterval: ReturnType<typeof setInterval> | null = null;
-  let flashTimer: ReturnType<typeof setTimeout> | null = null;
-  let flashingDir = $state<'neg' | 'pos' | null>(null);
+  const hold = createHold();
+  let held = $state<'neg' | 'pos' | null>(null);
+  onDestroy(hold.stop);
 
   function clamp(val: number): number {
     return Math.min(maxValue, Math.max(minValue, val));
   }
 
-  function stepBy(delta: number, dir: 'neg' | 'pos'): void {
+  function stepBy(delta: number): void {
     const curr = entry.current;
     if (!curr.hasValue || curr.value === null) return;
     // Avoid floating point drift (e.g. 0.1 + 0.2 = 0.30000000000000004)
     const next = Math.round(clamp(curr.value + delta) * 10000) / 10000;
     entry.set(next);
-
-    flashingDir = dir;
-    if (flashTimer) clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => {
-      flashingDir = null;
-    }, 110);
   }
 
-  function startHold(delta: number, dir: 'neg' | 'pos'): void {
-    stopHold();
-    stepBy(delta, dir);
-    holdTimeout = setTimeout(() => {
-      holdInterval = setInterval(() => stepBy(delta, dir), 100);
-    }, 500);
+  function adjustment(dir: 'neg' | 'pos') {
+    const step = () => stepBy(dir === 'neg' ? -incrementAmount : incrementAmount);
+    return hold.handlers(() => repository, () => {
+      held = dir;
+      step();
+      let interval: ReturnType<typeof setInterval> | undefined;
+      const delay = setTimeout(() => {
+        interval = setInterval(step, 100);
+      }, 500);
+      return () => {
+        held = null;
+        clearTimeout(delay);
+        clearInterval(interval);
+      };
+    }, step);
   }
 
-  function stopHold(): void {
-    if (holdTimeout !== null) {
-      clearTimeout(holdTimeout);
-      holdTimeout = null;
-    }
-    if (holdInterval !== null) {
-      clearInterval(holdInterval);
-      holdInterval = null;
-    }
-  }
-
-  onDestroy(() => {
-    stopHold();
-    if (flashTimer) clearTimeout(flashTimer);
-  });
+  const decrease = adjustment('neg');
+  const increase = adjustment('pos');
 
   const isBipolar = $derived(minValue < 0 && maxValue > 0);
 
@@ -117,22 +107,11 @@
     <button
       type="button"
       class="nt-hold-btn w-full"
-      disabled={!hasValue}
-      data-flashing={flashingDir === 'neg' ? 'true' : 'false'}
+      disabled={!hasValue || !repository.isConnected}
+      data-held={held === 'neg'}
+      title={`Decrease ${title}`}
       aria-label={`Decrease ${title}`}
-      onpointerdown={(e) => {
-        if (e.button !== 0 || !hasValue) return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        startHold(-incrementAmount, 'neg');
-      }}
-      onpointerup={stopHold}
-      onpointercancel={stopHold}
-      onkeydown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          stepBy(-incrementAmount, 'neg');
-        }
-      }}
+      {...decrease}
     >
       {#if negativeText === '-'}
         <Minus size={18} />
@@ -175,22 +154,11 @@
     <button
       type="button"
       class="nt-hold-btn w-full"
-      disabled={!hasValue}
-      data-flashing={flashingDir === 'pos' ? 'true' : 'false'}
+      disabled={!hasValue || !repository.isConnected}
+      data-held={held === 'pos'}
+      title={`Increase ${title}`}
       aria-label={`Increase ${title}`}
-      onpointerdown={(e) => {
-        if (e.button !== 0 || !hasValue) return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        startHold(incrementAmount, 'pos');
-      }}
-      onpointerup={stopHold}
-      onpointercancel={stopHold}
-      onkeydown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          stepBy(incrementAmount, 'pos');
-        }
-      }}
+      {...increase}
     >
       {#if positiveText === '+'}
         <Plus size={18} />

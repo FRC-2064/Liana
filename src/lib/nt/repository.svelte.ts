@@ -36,6 +36,8 @@ export interface NtEntry<T> {
 }
 
 export interface NtRepository {
+  /** Aborted synchronously before disconnect, endpoint change or disposal. */
+  readonly session: AbortSignal;
   readonly isConnected: boolean;
   readonly serverAddress: string | null;
   readonly entries: NtEntrySnapshot[];
@@ -137,6 +139,11 @@ class ReactiveNtEntry<K extends NtTypeName> implements NtEntry<NtValueTypeMap[K]
 }
 
 export class MemoryNtRepository implements NtRepository {
+  private _session = new AbortController();
+  get session(): AbortSignal {
+    return this._session.signal;
+  }
+
   private readonly _entries = new Map<string, ReactiveNtEntry<NtTypeName>>();
   private _version = $state(0);
   private _disposed = false;
@@ -194,6 +201,7 @@ export class MemoryNtRepository implements NtRepository {
 
   dispose(): void {
     if (this._disposed) return;
+    this._session.abort();
     this._disposed = true;
     for (const entry of this._entries.values()) {
       entry.dispose();
@@ -204,6 +212,11 @@ export class MemoryNtRepository implements NtRepository {
 }
 
 export class Nt4Repository implements NtRepository {
+  private _session = new AbortController();
+  get session(): AbortSignal {
+    return this._session.signal;
+  }
+
   private readonly _transport: Nt4Transport;
   private readonly _entries = new Map<
     string,
@@ -225,6 +238,9 @@ export class Nt4Repository implements NtRepository {
     this._serverAddress = this._transport.serverAddress;
     this._unsubConnection = this._transport.onConnectionChange((connected) => {
       this._isConnected = connected;
+      // Release held commands before NT4 can replay its cached publications.
+      if (!connected) this._session.abort();
+      else if (this.session.aborted) this._session = new AbortController();
     });
   }
 
@@ -304,6 +320,7 @@ export class Nt4Repository implements NtRepository {
     ) {
       return;
     }
+    this._session.abort();
     this._serverAddress = serverAddress;
     for (const record of this._entries.values()) {
       if (record.publicationId !== null) {
@@ -317,6 +334,7 @@ export class Nt4Repository implements NtRepository {
 
   dispose(): void {
     if (this._disposed) return;
+    this._session.abort();
     this._disposed = true;
     this._unsubConnection();
     for (const record of this._entries.values()) {

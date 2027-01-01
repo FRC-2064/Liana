@@ -2,6 +2,7 @@
   import { Banner, Card } from '@frc2064/ui';
   import type { AppController } from '$lib/app/controller.svelte';
   import NtAdjustment from '$lib/components/nt/NtAdjustment.svelte';
+  import NtMomentary from '$lib/components/nt/NtMomentary.svelte';
   import NtBool from '$lib/components/nt/NtBool.svelte';
   import NtButtonGroup from '$lib/components/nt/NtButtonGroup.svelte';
   import NtTimer from '$lib/components/nt/NtTimer.svelte';
@@ -62,6 +63,12 @@
 
     <!-- Operator controls panel -->
     <div class="space-y-3 lg:col-span-7">
+      <NtMomentary
+        repository={controller.repository}
+        topic={ExampleTopics.momentary}
+        name="Hold to test"
+      />
+
       <NtAdjustment
         repository={controller.repository}
         title="Shot offset"
