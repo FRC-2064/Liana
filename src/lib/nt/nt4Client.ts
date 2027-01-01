@@ -56,6 +56,14 @@ const NT4_PROTOCOLS = ['v4.1.networktables.first.wpi.edu', 'networktables.first.
 const RECONNECT_DELAY_MS = 1000;
 const TIMESTAMP_SYNC_INTERVAL_MS = 5000;
 
+export function normalizeNt4ServerAddress(serverAddress: string): string {
+  const raw = serverAddress.trim();
+  if (raw.startsWith('ws://') || raw.startsWith('wss://')) {
+    return raw;
+  }
+  return raw.includes(':') ? raw : `${raw}:${NT4_PORT}`;
+}
+
 function localTimeUs(): number {
   const perf = typeof performance !== 'undefined' ? performance.now() : Date.now();
   return Math.round(perf * 1000);
@@ -177,8 +185,16 @@ export class WebSocketNt4Transport implements Nt4Transport {
 
   reconnect(serverAddress: string): void {
     if (this._disposed) return;
-    if (serverAddress === this._serverAddress && this._ws) return;
+    const endpointChanged =
+      normalizeNt4ServerAddress(serverAddress) !== normalizeNt4ServerAddress(this._serverAddress);
+    if (!endpointChanged && this._ws) return;
+
     this._serverAddress = serverAddress;
+    if (endpointChanged) {
+      this._publications.clear();
+      this._topicIdToName.clear();
+      this._serverTimeOffsetUs = 0;
+    }
     this._teardownSocket();
     this._connect();
   }
@@ -195,12 +211,11 @@ export class WebSocketNt4Transport implements Nt4Transport {
   }
 
   private _buildWsUrl(): string {
-    const raw = this._serverAddress.trim();
-    if (raw.startsWith('ws://') || raw.startsWith('wss://')) {
-      return raw;
+    const normalized = normalizeNt4ServerAddress(this._serverAddress);
+    if (normalized.startsWith('ws://') || normalized.startsWith('wss://')) {
+      return normalized;
     }
-    const hostPort = raw.includes(':') ? raw : `${raw}:${NT4_PORT}`;
-    return `ws://${hostPort}/nt/${encodeURIComponent(this._clientId)}`;
+    return `ws://${normalized}/nt/${encodeURIComponent(this._clientId)}`;
   }
 
   private _connect(): void {

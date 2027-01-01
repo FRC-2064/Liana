@@ -71,6 +71,48 @@ describe('AppController', () => {
     expect(controller.settings.layoutId).toBe('prototype-2026');
     expect(createdCount).toBe(2);
 
+    // Changing team number outside robot mode does not recreate the repository
+    controller.applySettings({ ...controller.settings, teamNumber: 1234 });
+    expect(createdCount).toBe(2);
+
+    controller.dispose();
+  });
+
+  it('recreates the repository as a new session when team number changes in robot mode', () => {
+    const createdTeams: number[] = [];
+    const disposedRepos: MemoryNtRepository[] = [];
+
+    const controller = new AppController({
+      initialSettings: { ...DEFAULT_SETTINGS, mode: 'robot', teamNumber: 2064 },
+      validLayoutIds: ['reefscape-2025', 'prototype-2026'],
+      defaultLayoutId: 'reefscape-2025',
+      repositoryFactory: (settings) => {
+        createdTeams.push(settings.teamNumber);
+        const repo = new MemoryNtRepository();
+        const origDispose = repo.dispose.bind(repo);
+        repo.dispose = () => {
+          disposedRepos.push(repo);
+          origDispose();
+        };
+        return repo;
+      }
+    });
+
+    expect(createdTeams).toEqual([2064]);
+    const firstRepo = controller.repository;
+
+    // Non-team settings changes in robot mode keep the existing repository
+    controller.applySettings({ ...controller.settings, gifBasePath: 'custom/gifs' });
+    expect(controller.repository).toBe(firstRepo);
+    expect(createdTeams).toEqual([2064]);
+    expect(disposedRepos).toHaveLength(0);
+
+    // Changing team number in robot mode disposes the old repository and creates a new one
+    controller.applySettings({ ...controller.settings, teamNumber: 1234 });
+    expect(controller.repository).not.toBe(firstRepo);
+    expect(createdTeams).toEqual([2064, 1234]);
+    expect(disposedRepos).toEqual([firstRepo]);
+
     controller.dispose();
   });
 });

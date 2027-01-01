@@ -69,17 +69,14 @@ export class AppController {
     const prev = this.settings;
     this.settings = next;
 
-    if (prev.mode !== next.mode) {
-      // Live hot-switch between Robot, Simulation, and UI Test
+    const teamChangedInRobotMode =
+      next.mode === 'robot' && prev.teamNumber !== next.teamNumber;
+
+    if (prev.mode !== next.mode || teamChangedInRobotMode) {
+      // Live hot-switch between Robot, Simulation, UI Test, or a different robot team
       this._stopDemo();
       this.repository.dispose();
       this._attachRepository(this._factory(next));
-    } else if (
-      next.mode === 'robot' &&
-      prev.teamNumber !== next.teamNumber &&
-      this.repository.reconnect
-    ) {
-      this.repository.reconnect(robotAddressForTeam(next.teamNumber));
     }
 
     if (prev.gifBasePath !== next.gifBasePath) {
