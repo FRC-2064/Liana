@@ -22,6 +22,11 @@ export const ExampleTopics = {
     type: 'boolean',
     testValue: false
   } satisfies NtTopic<'boolean'>,
+  momentary: {
+    path: 'Example/Momentary',
+    type: 'boolean',
+    testValue: false
+  } satisfies NtTopic<'boolean'>,
   shotOffset: {
     path: 'Example/ShotOffset',
     type: 'double',

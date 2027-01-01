@@ -29,6 +29,7 @@ describe('NetworkTables topic path contracts', () => {
       [ExampleTopics.robotReady.path, 'Liana/Example/RobotReady'],
       [ExampleTopics.hasGamePiece.path, 'Liana/Example/HasGamePiece'],
       [ExampleTopics.mechanismEnabled.path, 'Liana/Example/MechanismEnabled'],
+      [ExampleTopics.momentary.path, 'Liana/Example/Momentary'],
       [ExampleTopics.shotOffset.path, 'Liana/Example/ShotOffset'],
       [ExampleTopics.scoringTarget.path, 'Liana/Example/ScoringTarget'],
       [ExampleTopics.intakeMode.path, 'Liana/Example/IntakeMode']

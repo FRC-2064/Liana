@@ -31,6 +31,12 @@ Liana remembers the mode in your browser. If the board worked in UI Test but the
 
 For the example above we wrote `Example/HasGamePiece` in the layout. [Liana adds the prefix](src/lib/nt/types.ts), so the robot needs to publish a boolean on `Liana/Example/HasGamePiece`. Putting the prefix in the layout as well would give you `Liana/Liana/Example/HasGamePiece`.
 
+## Trying a hold without a robot
+
+In **UI Test**, open **Student Example** and press **Hold to test** with a finger, mouse, Space or Enter. The button shows **Active** until you release it. Try sliding off the button before lifting your finger, switching windows during a hold, and pressing again. **Shot offset** steps immediately and repeats while held. Start a swipe outside the buttons to scroll.
+
+For **Simulation**, have the local simulator publish an initial Boolean `false` on `Liana/Example/Momentary`. Check the simulator log for one `true` on press and one `false` on release. Interrupt the connection during a hold and confirm Liana sends `false` when it reconnects. A disconnected browser cannot deliver a release immediately. Use a robot-side timeout before adapting this example to a live mechanism.
+
 ## Running it on the Driver Station
 
 Install the dependencies with `npm ci` while you have internet access. Build once, then use the start command each time you need the board. Rebuild after changing the code.
