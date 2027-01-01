@@ -1,0 +1,76 @@
+name: Deploy controls.2064.team
+on:
+  push:
+    branches: [Trunk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-controls-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/Trunk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test --if-present
+      - run: npm run build:demo
+      - run: test -s build-demo/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: controls-site
+          path: build-demo
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check hosting access
+        id: access
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::Built site only. Configure CLOUDFLARE_API_TOKEN and run this workflow again to publish."
+            echo "Hosting access missing. No deployment to controls.2064.team." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.access.outputs.ready == 'true'
+        with:
+          name: controls-site
+          path: public
+      - uses: actions/setup-node@v4
+        if: steps.access.outputs.ready == 'true'
+        with:
+          node-version: 24
+      - name: Publish to the existing Pages production branch
+        if: steps.access.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set the Cloudflare account ID}" "${PROJECT:?Set the existing Pages project name}"
+          project=$(curl -fsS --retry 3 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT")
+          branch=$(jq -er '.result | select(.domains | index("controls.2064.team")) | .production_branch | select(length > 0)' <<< "$project")
+          npx --yes wrangler@4.177.0 pages deploy public --project-name "$PROJECT" --branch "$branch" --commit-hash "$GITHUB_SHA"
