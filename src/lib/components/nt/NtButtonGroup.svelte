@@ -82,7 +82,7 @@
       onchange={handleSegmentedChange}
       responsive
       {ariaLabel}
-      class="w-full"
+      class="segmented-full w-full"
     />
   </div>
 {:else}

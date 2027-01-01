@@ -14,7 +14,7 @@
     min-height: 56px;
     padding: 0.75rem clamp(0.5rem, 2.5vw, 1.25rem);
     border: 0;
-    border-radius: var(--shape-card);
+    border-radius: 12px;
     background: var(--color-surface-container-high);
     color: var(--color-on-surface);
     font-family: var(--font-sans);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, LandscapeScene, StatusText } from '@frc2064/ui';
+  import { Card, StatusText } from '@frc2064/ui';
   import { Timer } from 'lucide-svelte';
   import type { NtRepository } from '$lib/nt/repository.svelte';
   import type { NtTopic } from '$lib/nt/types';
@@ -69,8 +69,7 @@
   });
 </script>
 
-<Card class={`@container relative flex flex-col items-center justify-center gap-2 overflow-hidden text-center ${className}`} padding="lg">
-  <LandscapeScene variant="liana" class="opacity-75" />
+<Card class={`@container relative flex flex-col items-center justify-center gap-2 overflow-hidden text-center ${className}`} padding="md">
   <div class="relative flex w-full flex-wrap items-center gap-x-2.5 gap-y-1">
     <span class="type-label flex items-center gap-1.5" style="color: var(--color-on-surface-variant)">
       <Timer size={16} />
